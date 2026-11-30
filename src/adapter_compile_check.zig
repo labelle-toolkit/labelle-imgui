@@ -15,8 +15,8 @@ const adapter = @import("labelle_imgui");
 // instantiated without arguments and are skipped by the loop, then
 // instantiated below with representative arguments.
 comptime {
-    for (@typeInfo(adapter).@"struct".decls) |d| {
-        const field = @field(adapter, d.name);
+    for (@typeInfo(adapter).@"struct".decl_names) |name| {
+        const field = @field(adapter, name);
         const info = @typeInfo(@TypeOf(field));
         if (info == .@"fn" and !info.@"fn".is_generic) _ = &field;
     }
