@@ -52,6 +52,10 @@ pub fn build(b: *std.Build) void {
     // which needs the NDK sysroot include paths Zig doesn't fully ship.
     // Mirror the sokol bridge's injection.
     if (is_android) {
+        // ANDROID_NDK_HOME / ANDROID_HOME and the NDK directory scan are read
+        // at configure time. Zig 0.17 caches the configuration without looking
+        // at the environment, so tell it this one cannot be reused.
+        b.graph.poisonCache();
         const ndk_sysroot = findAndroidNdkSysroot(b) orelse
             @panic("Android NDK not found. Set ANDROID_HOME or ANDROID_NDK_HOME.");
         const arch_triple: []const u8 = switch (target.result.cpu.arch) {
@@ -97,6 +101,12 @@ pub fn build(b: *std.Build) void {
     // per cold runner. `-Demsdk_expect=external|package` fails the configure
     // unless that source was chosen, so CI can assert which path ran.
     if (target.result.os.tag == .emscripten) {
+        // EMSDK / EM_CACHE, the emsdk layout probes and `ensureSysroot` (which
+        // runs embuilder) all happen at configure time. Zig 0.17 caches the
+        // configuration by build sources and arguments only, never by the
+        // environment: without this a later build with another EMSDK would
+        // reuse the stale configuration.
+        b.graph.poisonCache();
         const emsdk_expect = b.option(
             emsdk_source.Expect,
             "emsdk_expect",
@@ -118,7 +128,7 @@ pub fn build(b: *std.Build) void {
         // The bridge never runs emcc itself (the backend links), but a valid
         // emsdk has one, so the same layout check as labelle-bgfx applies.
         const source = emsdk_source.resolve(b.allocator, b.graph.environ_map.get("EMSDK"), .{
-            .emcc_name = emsdk_source.emccName(@import("builtin").os.tag),
+            .emcc_name = emsdk_source.emccName(@import("builtin").target.os.tag),
             .em_cache = b.graph.environ_map.get("EM_CACHE"),
         }, BuildFs{ .b = b });
         if (emsdk_source.mismatch(source, emsdk_expect)) |msg| std.debug.panic("emsdk: {s}", .{msg});
@@ -130,7 +140,7 @@ pub fn build(b: *std.Build) void {
             .package => if (b.lazyDependency("emsdk", .{})) |emsdk_dep| {
                 const emsdk_sysroot_inc = emsdk_dep.path("upstream/emscripten/cache/sysroot/include");
                 cimgui_artifact.root_module.addSystemIncludePath(emsdk_sysroot_inc);
-                if (emSdkSetupStep(b, emsdk_dep) catch @panic("emsdk setup failed")) |setup_step| {
+                if (emSdkSetupStep(b, emsdk_dep)) |setup_step| {
                     cimgui_artifact.step.dependOn(&setup_step.step);
                 }
             },
@@ -230,7 +240,7 @@ pub fn build(b: *std.Build) void {
 /// Locate the Android NDK sysroot — ported verbatim from the sokol bridge
 /// (kept in sync so the Android path behaves identically across bridges).
 fn findAndroidNdkSysroot(b: *std.Build) ?[]const u8 {
-    const host_tag: []const u8 = switch (@import("builtin").os.tag) {
+    const host_tag: []const u8 = switch (@import("builtin").target.os.tag) {
         .macos => "darwin-x86_64",
         .linux => "linux-x86_64",
         .windows => "windows-x86_64",
@@ -265,33 +275,35 @@ fn findAndroidNdkSysroot(b: *std.Build) ?[]const u8 {
 
 // ── emsdk one-time setup (ported from sokol-zig) ───────────────────────
 //
-// Replicates sokol-zig's private `emSdkSetupStep` / `createEmsdkStep` /
-// `fileExists` helpers verbatim so the bgfx bridge can populate + activate
-// the emsdk sysroot without a sokol dependency. Kept byte-compatible with
-// the sokol implementation (same `.emscripten` marker-file gate) so both
-// bridges share the emsdk package cache without stepping on each other.
+// Ported from sokol-zig's (Zig 0.16) `emSdkSetupStep` / `createEmsdkStep`
+// helpers so the bgfx bridge can populate + activate the emsdk sysroot
+// without a sokol dependency. Same `.emscripten` marker-file gate, so a
+// package that is already activated is left alone.
 
+/// `emsdk <args>` on the emsdk package. The script is passed as a `LazyPath`:
+/// Zig 0.17 removed `LazyPath.getPath`, so a dependency path only becomes a
+/// string when the maker runs the step.
 fn createEmsdkStep(b: *std.Build, emsdk: *std.Build.Dependency) *std.Build.Step.Run {
-    if (@import("builtin").os.tag == .windows) {
-        return b.addSystemCommand(&.{emsdk.path("emsdk.bat").getPath(b)});
+    if (@import("builtin").target.os.tag == .windows) {
+        return b.addRunFile(emsdk.path("emsdk.bat"));
     } else {
         const step = b.addSystemCommand(&.{"bash"});
-        step.addArg(emsdk.path("emsdk").getPath(b));
+        step.addFileArg(emsdk.path("emsdk"));
         return step;
     }
-}
-
-fn fileExists(b: *std.Build, path: []const u8) !bool {
-    return !std.meta.isError(std.Io.Dir.cwd().access(b.graph.io, path, .{}));
 }
 
 /// One-time setup of the Emscripten SDK (runs `emsdk install + activate`).
 /// If the SDK had to be set up, a run step is returned that should be added
 /// as a dependency of anything needing the sysroot; if the emsdk was already
 /// set up (`.emscripten` marker present), null is returned.
-fn emSdkSetupStep(b: *std.Build, emsdk: *std.Build.Dependency) !?*std.Build.Step.Run {
-    const dot_emsc_path = emsdk.path(".emscripten").getPath(b);
-    const dot_emsc_exists = try fileExists(b, dot_emsc_path);
+///
+/// The marker is probed at configure time through the package's build root
+/// (`Dependency.builder.root`, the configure-time replacement for
+/// `LazyPath.getPath`). The caller has poisoned the configure cache, so the
+/// probe is repeated on every `zig build`.
+fn emSdkSetupStep(b: *std.Build, emsdk: *std.Build.Dependency) ?*std.Build.Step.Run {
+    const dot_emsc_exists = !std.meta.isError(emsdk.builder.root.access(b.graph.io, ".emscripten", .{}));
     if (!dot_emsc_exists) {
         const emsdk_install = createEmsdkStep(b, emsdk);
         emsdk_install.addArgs(&.{ "install", "latest" });
