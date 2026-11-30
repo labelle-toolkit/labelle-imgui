@@ -157,11 +157,11 @@ export fn imgui_bridge_handle_event(ev: ?*const sapp.Event) bool {
         .MOUSE_MOVE => simgui.addMousePosEvent(e.mouse_x, e.mouse_y),
         .MOUSE_DOWN => {
             simgui.addMousePosEvent(e.mouse_x, e.mouse_y);
-            simgui.addMouseButtonEvent(@intFromEnum(e.mouse_button), true);
+            simgui.addMouseButtonEvent(@backingInt(e.mouse_button), true);
         },
         .MOUSE_UP => {
             simgui.addMousePosEvent(e.mouse_x, e.mouse_y);
-            simgui.addMouseButtonEvent(@intFromEnum(e.mouse_button), false);
+            simgui.addMouseButtonEvent(@backingInt(e.mouse_button), false);
         },
         .MOUSE_SCROLL => simgui.addMouseWheelEvent(e.scroll_x, e.scroll_y),
         // Touch. Mirrors upstream `simgui_handle_event`'s TOUCHES_* cases
