@@ -2,7 +2,7 @@
     .name = .bgfx_imgui_bridge,
     .version = "0.1.0",
     .fingerprint = 0x58b105678a9e415c,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         // MUST match the labelle-imgui top-level `.cimgui` pin, the sokol
         // bridge's `.cimgui` pin, AND the labelle-assembler backend pins
@@ -25,8 +25,10 @@
             // this bridge against other bgfx headers than the game links:
             // API 161 shifted `TextureFormat` (RGBA8 71 -> 74), so the font
             // atlas aborted in createTexture2D, and v11 shaders failed to load.
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/refs/tags/v0.12.3.tar.gz",
-            .hash = "zbgfx-0.12.3-Sm4IxJtWDQcMwkbsyah3s3aOHfxmPZEUl3TZNwV9pXRU",
+            // v0.13.0 is the first zbgfx release that builds on Zig 0.17.1
+            // (same bgfx API 161 as v0.12.3).
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/refs/tags/v0.13.0.tar.gz",
+            .hash = "zbgfx-0.13.0-Sm4IxAJXDQcDwnM2AIuhGSVZVenOKlymA3LhRLRpGa6G",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in

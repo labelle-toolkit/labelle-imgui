@@ -2,7 +2,7 @@
     .name = .rlimgui_bridge,
     .version = "0.1.0",
     .fingerprint = 0x2bc4f54da53154de,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .rlImGui = .{
             // Pinned to commit SHA (not `refs/heads/main`) so the GitHub
@@ -21,9 +21,13 @@
         // 5.6.0-dev build.zig used `std.mem.trimLeft` /
         // `std.process.getEnvVarOwned`, both removed in Zig 0.16, so the
         // raylib+imgui path failed to compile on Zig 0.16 (labelle-imgui#25).
+        // Zig 0.17: bumped again to upstream 28bbe30 (raylib-zig 6.2.0, raylib
+        // 6.2), the first release line whose build.zig compiles on 0.17
+        // (6.0.0 used `LazyPath.getPath`, `b.build_root`, `getInstallPath`).
+        // The assembler's bundled bridge must move to the same pin.
         .@"raylib-zig" = .{
-            .url = "https://github.com/raylib-zig/raylib-zig/archive/f25c5173b4c40ef53c7ccf6d8d51ead0892f9f22.tar.gz",
-            .hash = "raylib_zig-6.0.0-KE8REDJ4BQBu7lKwYNt6R4j5ywPeS37zqW6zrtjCcRwH",
+            .url = "https://github.com/raylib-zig/raylib-zig/archive/28bbe30112f605da918db00eff53a75ce1aa9180.tar.gz",
+            .hash = "raylib_zig-6.2.0-KE8RELGmBQDX1v1DqBN57pNxJ-b-MIa1S-M7NXT9Eplr",
         },
     },
     .paths = .{

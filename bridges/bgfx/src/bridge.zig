@@ -102,7 +102,7 @@ fn emscriptenLogFn(
 ) void {
     _ = scope;
     var buf: [512]u8 = undefined;
-    const line = std.fmt.bufPrintZ(&buf, "[" ++ level.asText() ++ "] " ++ format, args) catch return;
+    const line = std.mem.printSentinel(&buf, "[" ++ level.asText() ++ "] " ++ format, args, 0) catch return;
     emscripten_console_log(line.ptr);
 }
 
@@ -135,7 +135,7 @@ var last_frame_ns: i128 = 0;
 // this; `std.time.Timer` isn't available here to replace it). Only the
 // `std.time.ns_per_s` constant survives the std.time strip.
 fn nowNs() i128 {
-    switch (builtin.os.tag) {
+    switch (builtin.target.os.tag) {
         .windows => {
             const k32 = struct {
                 extern "kernel32" fn QueryPerformanceCounter(c: *u64) callconv(.winapi) c_int;
@@ -153,7 +153,7 @@ fn nowNs() i128 {
             const libc = struct {
                 extern "c" fn clock_gettime(clk: c_int, tp: *Timespec) c_int;
             };
-            const clk_id: c_int = switch (builtin.os.tag) {
+            const clk_id: c_int = switch (builtin.target.os.tag) {
                 .macos, .ios, .watchos, .tvos => 6, // _CLOCK_MONOTONIC
                 else => 1, // CLOCK_MONOTONIC (Linux/Android)
             };
@@ -878,7 +878,7 @@ fn releaseSlot(slot: usize) void {
 /// bad ids is a host bug, and per-frame spam would hide the first (useful)
 /// message. The list never resets; a device-lost/restore cycle is exactly
 /// when stale ids appear, and the first report per id is what matters.
-var stale_logged: [16]u64 = [_]u64{0} ** 16;
+var stale_logged: [16]u64 = @splat(0);
 var stale_logged_count: usize = 0;
 
 /// Resolve the bgfx texture handle a draw command references via its TexID.

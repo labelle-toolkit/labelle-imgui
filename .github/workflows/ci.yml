@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
       # `test` also compiles the adapter (src/adapter_compile_check.zig):
       # nothing else in this repo imports it.
       - name: Build + test (+ adapter compile check)
@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
       - name: Install native deps (raylib/sokol/bgfx)
         run: |
           sudo apt-get update
@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
       # EMSDK unset: configure-only (`--help` runs build() but no steps), so
       # this pins the fallback choice without the package's 1.5 GB install.
       - name: EMSDK unset picks the emsdk package

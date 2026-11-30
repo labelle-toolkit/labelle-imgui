@@ -1,8 +1,8 @@
 const std = @import("std");
 // Which emsdk a wasm build uses (external EMSDK vs the emsdk package, #39).
 const emsdk_source = @import("emsdk_source.zig");
-// Finds sokol-zig's own emsdk install/activate steps on sokol_clib (#39).
-const sokol_emsdk_setup = @import("sokol_emsdk_setup.zig");
+// sokol-zig's build helpers: `emSdkInstallStep` for the package emsdk.
+const sokol = @import("sokol");
 
 /// Bridge between Dear ImGui (cimgui) and sokol via sokol_imgui.
 ///
@@ -85,6 +85,10 @@ pub fn build(b: *std.Build) void {
     // which requires the NDK sysroot include paths. Zig ships Android libc
     // headers but not all NDK extensions — inject from ANDROID_HOME/NDK.
     if (is_android) {
+        // ANDROID_NDK_HOME / ANDROID_HOME and the NDK directory scan are read
+        // at configure time. Zig 0.17 caches the configuration without looking
+        // at the environment, so tell it this one cannot be reused.
+        b.graph.poisonCache();
         const ndk_sysroot = findAndroidNdkSysroot(b) orelse
             @panic("Android NDK not found. Set ANDROID_HOME or ANDROID_NDK_HOME.");
         const arch_triple: []const u8 = switch (target.result.cpu.arch) {
@@ -116,25 +120,30 @@ pub fn build(b: *std.Build) void {
     // the sokol and cimgui C compile artifacts. Gated on `.emscripten`
     // so desktop / mobile builds remain untouched.
     //
-    // sokol-zig's `emSdkSetupStep` (which actually populates the sysroot
-    // by running `emsdk install` + `emsdk activate`) is private and only
-    // hooked onto `sokol_clib`. We chain cimgui_clib onto sokol_clib so
-    // the setup completes before cimgui's C++ compile starts — otherwise
-    // the `-isystem ...sysroot/include` argument points at a path that
-    // doesn't yet exist and `<assert.h>` fails to resolve.
+    // sokol-zig (Zig 0.17 line) no longer installs its emsdk package on the
+    // first wasm build: it only offers `emSdkInstallStep` / `zig build
+    // install-emsdk`. So that a cold checkout still builds, this bridge wires
+    // that step in front of both C compiles whenever the package is used and
+    // not activated yet (no `.emscripten`), which is what sokol-zig itself
+    // did before. An activated package is left alone.
     //
     // A valid `EMSDK` wins (labelle-imgui#39, same as the bgfx bridge's #37;
     // see emsdk_source.zig): when it has `upstream/emscripten/emcc` +
     // `.emscripten` (labelle-web 0.3's provider exports EMSDK, EM_CONFIG and
     // PATH in that shape), sokol_clib and cimgui_clib take the sysroot from
     // it (under `EM_CACHE` when set; a cold one is filled at configure time,
-    // labelle-assembler#823), this bridge's emsdk package is not fetched, and sokol-zig's
-    // install/activate steps are removed from sokol_clib (sokol-zig has no
-    // opt-out; see sokol_emsdk_setup.zig), so sokol-zig's emsdk package is
-    // fetched but never installed. Before #39 that was a second ~1.5 GB
-    // download per cold runner. `-Demsdk_expect=external|package` fails the
-    // configure unless that source was chosen, so CI can assert which path ran.
+    // labelle-assembler#823) and no install/activate step is created, so
+    // sokol-zig's emsdk package is fetched (it is not a lazy dependency) but
+    // never installed. Before #39 that was a second ~1.5 GB download per cold
+    // runner. `-Demsdk_expect=external|package` fails the configure unless
+    // that source was chosen, so CI can assert which path ran.
     if (target.result.os.tag == .emscripten) {
+        // EMSDK / EM_CACHE, the emsdk layout probes and `ensureSysroot` (which
+        // runs embuilder) all happen at configure time. Zig 0.17 caches the
+        // configuration by build sources and arguments only, never by the
+        // environment: without this a later build with another EMSDK would
+        // reuse the stale configuration.
+        b.graph.poisonCache();
         const emsdk_expect = b.option(
             emsdk_source.Expect,
             "emsdk_expect",
@@ -144,51 +153,46 @@ pub fn build(b: *std.Build) void {
         // The bridge never runs emcc itself (the backend links), but a valid
         // emsdk has one, so the same layout check as labelle-bgfx applies.
         const source = emsdk_source.resolve(b.allocator, b.graph.environ_map.get("EMSDK"), .{
-            .emcc_name = emsdk_source.emccName(@import("builtin").os.tag),
+            .emcc_name = emsdk_source.emccName(@import("builtin").target.os.tag),
             .em_cache = b.graph.environ_map.get("EM_CACHE"),
         }, fs);
         if (emsdk_source.mismatch(source, emsdk_expect)) |msg| std.debug.panic("emsdk: {s}", .{msg});
 
-        // sokol-zig's own emsdk package (non-lazy in its build.zig.zon) and its
-        // entry scripts, to recognise the setup commands sokol-zig runs on it.
+        // sokol-zig's own emsdk package (non-lazy in its build.zig.zon). It is
+        // the only emsdk package here: sokol-zig already put its sysroot on
+        // sokol_clib, and cimgui_clib must compile against the same headers.
         const sokol_emsdk = dep_sokol.builder.dependency("emsdk", .{});
-        const sokol_emsdk_scripts = [_][]const u8{
-            sokol_emsdk.path("emsdk").getPath(b),
-            sokol_emsdk.path("emsdk.bat").getPath(b),
-        };
         switch (source) {
             .external => |ext| {
                 emsdk_source.ensureSysroot(b, ext);
                 const inc: std.Build.LazyPath = .{ .cwd_relative = ext.sysroot };
-                // sokol-zig already put ITS package's sysroot on sokol_clib. If
-                // that package was activated by an earlier build, the header
-                // search would find it before ours and mix two SDKs, so it is
-                // replaced, not merely followed, by the external sysroot.
-                const pkg_sysroot = sokol_emsdk.path("upstream/emscripten/cache/sysroot/include").getPath(b);
-                if (removeSystemIncludeDir(sokol_artifact.root_module, pkg_sysroot) == 0) std.debug.panic(
+                // If sokol-zig's package was activated by an earlier build, the
+                // header search would find its sysroot before ours and mix two
+                // SDKs, so it is replaced, not merely followed, by the external
+                // sysroot.
+                if (removeDependencySystemIncludes(sokol_artifact.root_module, sokol_emsdk) == 0) std.debug.panic(
                     "emsdk: a valid EMSDK is set, but sokol-zig's emsdk sysroot include was not found on sokol_clib, so it cannot be replaced (did the sokol pin change how it adds it?)",
                     .{},
                 );
                 sokol_artifact.root_module.addSystemIncludePath(inc);
                 cimgui_artifact.root_module.addSystemIncludePath(inc);
-                const removed = removeSokolEmsdkSetup(&sokol_artifact.step, &sokol_emsdk_scripts);
-                // sokol-zig adds the setup only while its package is not yet
-                // activated. If it should be there but wasn't found, sokol-zig
-                // changed shape: fail loudly instead of downloading silently.
-                const pkg_activated = fs.exists(sokol_emsdk.path(".emscripten").getPath(b));
-                if (!pkg_activated and removed == 0) std.debug.panic(
-                    "emsdk: a valid EMSDK is set, but sokol-zig's emsdk install/activate steps were not found on sokol_clib, so they cannot be skipped (did the sokol pin change how it sets up emsdk? see bridges/sokol/sokol_emsdk_setup.zig)",
-                    .{},
-                );
             },
             .package => {
-                // Name sokol-zig's setup steps so `--summary all` shows they ran.
-                nameSokolEmsdkSetup(&sokol_artifact.step, &sokol_emsdk_scripts);
-                if (b.lazyDependency("emsdk", .{})) |emsdk_dep| {
-                    const emsdk_sysroot_inc = emsdk_dep.path("upstream/emscripten/cache/sysroot/include");
-                    sokol_artifact.root_module.addSystemIncludePath(emsdk_sysroot_inc);
-                    cimgui_artifact.root_module.addSystemIncludePath(emsdk_sysroot_inc);
-                    cimgui_artifact.step.dependOn(&sokol_artifact.step);
+                cimgui_artifact.root_module.addSystemIncludePath(
+                    sokol_emsdk.path("upstream/emscripten/cache/sysroot/include"),
+                );
+                const activated = !std.meta.isError(sokol_emsdk.builder.root.access(b.graph.io, ".emscripten", .{}));
+                if (!activated) {
+                    // Named so `--summary all` shows them: CI greps for
+                    // "(zig-pkg emsdk)" to assert a build with a valid EMSDK
+                    // never ran them (#39).
+                    const activate = sokol.emSdkInstallStep(b, sokol_emsdk, .{});
+                    activate.name = "sokol-zig: emsdk activate latest (zig-pkg emsdk)";
+                    for (activate.dependencies.items) |install| {
+                        install.name = "sokol-zig: emsdk install latest (zig-pkg emsdk)";
+                    }
+                    sokol_artifact.step.dependOn(activate);
+                    cimgui_artifact.step.dependOn(activate);
                 }
             },
         }
@@ -226,7 +230,7 @@ pub fn build(b: *std.Build) void {
     // (pinned so `zig build test` still runs under `-Dtarget=` cross builds).
     const host_target = b.resolveTargetQuery(.{});
     const test_step = b.step("test", "Run sokol bridge unit tests");
-    for ([_][]const u8{ "emsdk_source.zig", "sokol_emsdk_setup.zig" }) |file| {
+    for ([_][]const u8{"emsdk_source.zig"}) |file| {
         const t = b.addTest(.{
             .root_module = b.createModule(.{
                 .root_source_file = b.path(file),
@@ -252,46 +256,18 @@ const BuildFs = struct {
     }
 };
 
-/// Which sokol-zig emsdk setup command `dep` is, or null for any other step.
-fn sokolEmsdkSetupKind(b: *std.Build, dep: *std.Build.Step, scripts: []const []const u8) ?sokol_emsdk_setup.Kind {
-    const run = dep.cast(std.Build.Step.Run) orelse return null;
-    const argv = b.allocator.alloc(?[]const u8, run.argv.items.len) catch @panic("OOM");
-    defer b.allocator.free(argv);
-    for (run.argv.items, argv) |arg, *out| out.* = switch (arg) {
-        .bytes => |bytes| bytes,
-        else => null,
-    };
-    return sokol_emsdk_setup.classify(argv, scripts);
-}
-
-/// Drop sokol-zig's `emsdk install/activate latest` from `sokol_clib`'s
-/// direct dependencies (install is only reachable through activate).
-/// Returns how many steps were removed.
-fn removeSokolEmsdkSetup(step: *std.Build.Step, scripts: []const []const u8) usize {
-    var removed: usize = 0;
-    var i: usize = 0;
-    while (i < step.dependencies.items.len) {
-        if (sokolEmsdkSetupKind(step.owner, step.dependencies.items[i], scripts) != null) {
-            _ = step.dependencies.orderedRemove(i);
-            removed += 1;
-        } else i += 1;
-    }
-    return removed;
-}
-
-/// Remove every `-isystem` entry of `module` that resolves to `abs_path`.
-/// Only source/dependency/absolute paths are resolved: a generated path can't be
-/// read at configure time, and sokol-zig's sysroot is a dependency path.
-/// Returns how many entries were removed.
-fn removeSystemIncludeDir(module: *std.Build.Module, abs_path: []const u8) usize {
-    const b = module.owner;
+/// Remove every `-isystem` entry of `module` that points into the package
+/// `dep`. Zig 0.17 cannot turn a `LazyPath` into a string at configure time
+/// (`getPath` is gone), so entries are matched by which package they belong
+/// to rather than by resolved path. Returns how many entries were removed.
+fn removeDependencySystemIncludes(module: *std.Build.Module, dep: *std.Build.Dependency) usize {
     var removed: usize = 0;
     var i: usize = 0;
     while (i < module.include_dirs.items.len) {
         const match = switch (module.include_dirs.items[i]) {
             .path_system => |lp| switch (lp) {
-                .src_path, .dependency, .cwd_relative => std.mem.eql(u8, lp.getPath(b), abs_path),
-                .generated => false,
+                .dependency => |d| d.dependency.builder == dep.builder,
+                else => false,
             },
             else => false,
         };
@@ -303,21 +279,11 @@ fn removeSystemIncludeDir(module: *std.Build.Module, abs_path: []const u8) usize
     return removed;
 }
 
-/// Name sokol-zig's setup steps (activate, and the install behind it) so the
-/// build summary shows `(zig-pkg emsdk)` when they run.
-fn nameSokolEmsdkSetup(step: *std.Build.Step, scripts: []const []const u8) void {
-    for (step.dependencies.items) |dep| {
-        const kind = sokolEmsdkSetupKind(step.owner, dep, scripts) orelse continue;
-        dep.name = kind.stepName();
-        if (kind == .activate) nameSokolEmsdkSetup(dep, scripts);
-    }
-}
-
 /// Locate the Android NDK sysroot by scanning ANDROID_HOME/ndk/ for the
 /// latest installed NDK version. Falls back to ANDROID_NDK_HOME if set.
 /// Returns a heap-allocated path owned by the Build arena, or null.
 fn findAndroidNdkSysroot(b: *std.Build) ?[]const u8 {
-    const host_tag: []const u8 = switch (@import("builtin").os.tag) {
+    const host_tag: []const u8 = switch (@import("builtin").target.os.tag) {
         .macos => "darwin-x86_64",
         .linux => "linux-x86_64",
         .windows => "windows-x86_64",

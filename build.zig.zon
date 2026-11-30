@@ -1,36 +1,21 @@
 .{
     .name = .labelle_imgui,
-    .version = "0.15.0",
+    .version = "0.16.0",
     .fingerprint = 0x782948a16f8e87ea,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .cimgui = .{
             .url = "git+https://github.com/floooh/dcimgui.git#4557d7526fdd977f46ca10c2bbdd63532254f8d6",
             .hash = "cimgui-0.1.0-44ClkXnYlwBKnil7TfCWL9z1Zo_2YJCJREzrpdFiGvA1",
         },
-        .sokol = .{
-            // MUST match `bridges/sokol/build.zig.zon`'s sokol pin
-            // and the labelle-assembler `backends/sokol/build.zig.zon`
-            // pin exactly — mismatched commits trigger duplicate-module
-            // errors at build time across consumers that pull both.
-            // Pinned to the labelle-toolkit fork of sokol-zig, branch
-            // `feat/with-sokol-imgui-no-app`, which adds the
-            // `with_sokol_imgui_no_app` build option on top of upstream
-            // floooh/sokol-zig @ 8b1a651 (see
-            // `patches/sokol-zig-no-sokol-app.diff`). The option defines
-            // `SOKOL_IMGUI_NO_SOKOL_APP` when compiling sokol_imgui.c so
-            // headless preview mode can drive simgui via
-            // `simgui_new_frame(width/height/dpi_scale/...)`. Default is
-            // false → backward compatible with upstream.
-            .url = "https://github.com/labelle-toolkit/sokol-zig/archive/2114f00976bf0b00bc1e1ced7a6d01d59f679e8c.tar.gz",
-            .hash = "sokol-0.1.0-pb1HKx2mNwBtmW1xhHMfc0uxkmcvjrVG_IUmSqTrwjjn",
-            // Lazy: nothing in this root package's build.zig uses it (the
-            // sokol bridge declares its own), so an eager entry only made
-            // every consumer fetch sokol-zig plus ITS eager deps (an emsdk
-            // 5.0.6 checkout and sokol-tools-bin, ~57 MB) even for a bgfx
-            // build (labelle-assembler#823).
-            .lazy = true,
-        },
+        // No `.sokol` entry. Nothing in this package's build.zig uses
+        // sokol; `bridges/sokol` declares its own pin. A lazy entry is not
+        // harmless on Zig 0.17: once the tarball is in the machine's global
+        // package cache, the lazy package is unpacked into `zig-pkg/` and its
+        // build.zig is compiled into this package's build runner. The pinned
+        // sokol-zig build.zig does not compile on 0.17 (`LazyPath.getPath`),
+        // so a bgfx or raylib game failed to configure on any machine that
+        // had ever built a sokol project.
     },
     .paths = .{
         "build.zig",
