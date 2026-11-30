@@ -53,7 +53,7 @@ pub const Held = struct {
         const side: u2 = @truncate(index);
         const now = self.bits & sides(side) != 0;
         self.tell(side, now);
-        return .{ .mod = @enumFromInt(side), .down = now };
+        return .{ .mod = @fromBackingInt(@intCast(side)), .down = now };
     }
 
     /// The modifier flags an event carried (GLFW's `mods`: Shift 1, Control
@@ -73,7 +73,7 @@ pub const Held = struct {
             if (!want) self.bits &= ~sides(mod);
             if (want == self.isTold(mod)) continue;
             self.tell(mod, want);
-            changes.items[changes.len] = .{ .mod = @enumFromInt(mod), .down = want };
+            changes.items[changes.len] = .{ .mod = @fromBackingInt(@intCast(mod)), .down = want };
             changes.len += 1;
         }
         return changes;

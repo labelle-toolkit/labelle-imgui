@@ -96,9 +96,9 @@ pub const Miss = enum {
 };
 
 pub const TextureTable = struct {
-    handles: [MAX_TEXTURES]u16 = [_]u16{INVALID_HANDLE} ** MAX_TEXTURES,
-    owned: [MAX_TEXTURES]bool = [_]bool{false} ** MAX_TEXTURES,
-    generation: [MAX_TEXTURES]u32 = [_]u32{0} ** MAX_TEXTURES,
+    handles: [MAX_TEXTURES]u16 = @splat(INVALID_HANDLE),
+    owned: [MAX_TEXTURES]bool = @splat(false),
+    generation: [MAX_TEXTURES]u32 = @splat(0),
 
     pub const empty: TextureTable = .{};
 
