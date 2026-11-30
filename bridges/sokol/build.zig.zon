@@ -2,7 +2,7 @@
     .name = .sokol_imgui_bridge,
     .version = "0.3.2",
     .fingerprint = 0x695ba67f987cfe91,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .sokol = .{
             // MUST match the labelle-imgui top-level `.sokol` pin and the
