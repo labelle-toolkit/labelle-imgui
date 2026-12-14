@@ -18,6 +18,7 @@ jobs:
   # The root package: build + unit tests.
   root:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,6 +36,7 @@ jobs:
   # bridges also have unit tests.
   bridges:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +80,7 @@ jobs:
   bridge-wasm-external-emsdk:
     name: ${{ matrix.bridge }}-bridge-wasm-external-emsdk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -190,6 +192,7 @@ jobs:
   # when these drift, so only this check catches it.
   pins:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
