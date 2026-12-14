@@ -19,16 +19,20 @@
         // errors (the backend and this bridge both pull zbgfx into the same
         // game binary; they must resolve to one module).
         .zbgfx = .{
-            // bgfx API 161: the labelle-toolkit fork at the web ASTC fix
-            // (full LDR set in the emscripten format table, labelle-bgfx#147),
-            // the SAME pin as labelle-bgfx. A different zbgfx here compiles
+            // The labelle-toolkit fork, the SAME pin as labelle-bgfx (under API
+            // 161 this was the web ASTC fix, labelle-bgfx#147). A different zbgfx here compiles
             // this bridge against other bgfx headers than the game links:
             // API 161 shifted `TextureFormat` (RGBA8 71 -> 74), so the font
             // atlas aborted in createTexture2D, and v11 shaders failed to load.
-            // v0.13.0 is the first zbgfx release that builds on Zig 0.17.1
+            // v0.13.0 was the first zbgfx release that builds on Zig 0.17.1
             // (same bgfx API 161 as v0.12.3).
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/refs/tags/v0.13.0.tar.gz",
-            .hash = "zbgfx-0.13.0-Sm4IxAJXDQcDwnM2AIuhGSVZVenOKlymA3LhRLRpGa6G",
+            // Upstream sync (labelle-bgfx#124, epic labelle-bgfx#243): bgfx
+            // API 175, shader container v14 (`src/shaders.zig` regenerated to
+            // match). TEMPORARY: this is the unmerged fork branch head, the
+            // SAME pin as labelle-bgfx#246; both must move to a merged/tagged
+            // fork commit before merge.
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/0a0becd257908a53e40facefbdf8ca4275de5851.tar.gz",
+            .hash = "zbgfx-0.31.0-Sm4IxObbNAft1XpuB5xwaLFRh9gKr2ofaoBfr8CP4igf",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
