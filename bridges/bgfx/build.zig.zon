@@ -31,8 +31,8 @@
             // match). TEMPORARY: this is the unmerged fork branch head, the
             // SAME pin as labelle-bgfx#246; both must move to a merged/tagged
             // fork commit before merge.
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/0a0becd257908a53e40facefbdf8ca4275de5851.tar.gz",
-            .hash = "zbgfx-0.31.0-Sm4IxObbNAft1XpuB5xwaLFRh9gKr2ofaoBfr8CP4igf",
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/026a213d718bb8dbe73b7e64327f84f4ffa4367c.tar.gz",
+            .hash = "zbgfx-0.31.0-Sm4IxJ7cNAcFRbwzfZnbgiw1uNeRSKq8qy6xvWkqtc_m",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
