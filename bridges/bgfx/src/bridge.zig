@@ -41,8 +41,8 @@
 /// `imgui_bridge_mouse_wheel` externs at the bottom of this file. The
 /// embedding backend (labelle-assembler's bgfx GLFW desktop / NDK Android
 /// input layer) drives its per-frame mouse/touch state into them, matching
-/// the contract the sokol bridge already exposes (and the headless-preview
-/// input feed in labelle-assembler). Keyboard / text-input forwarding is a
+/// the bridge input contract (and the headless-preview input feed in
+/// labelle-assembler). Keyboard / text-input forwarding is a
 /// follow-up — FP's UI is mouse/touch driven, so mouse pos + click + wheel
 /// is the must-have that makes the overlay interactive.
 const std = @import("std");
@@ -62,8 +62,7 @@ const is_emscripten = builtin.target.os.tag == .emscripten;
 // bridges keeps the wasm/Android panic path consistent.
 //
 // NOTE: the `std.Io.failing` debug-IO override is EMSCRIPTEN-GATED here.
-// Unlike the sokol bridge — which sets it unconditionally — the bgfx desktop
-// path needs the DEFAULT debug IO: bgfx's built-in `screenShot` callback
+// The bgfx desktop path needs the DEFAULT debug IO: bgfx's built-in `screenShot` callback
 // writes the `.tga` through it, and a "failing" debug-IO root makes that
 // path panic at capture time (verified: the imgui window renders, then the
 // program traps the moment a screenshot is requested). So on desktop we
@@ -357,15 +356,15 @@ export fn imgui_bridge_invalidate_textures() void {
 
 /// Optional display-size override. The desktop frame loop can call this
 /// each frame with the physical framebuffer size; if unset we fall back to
-/// bgfx's backbuffer stats. Kept symmetric with the sokol bridge's
-/// `imgui_bridge_set_dims` so embedders have a uniform escape hatch.
+/// bgfx's backbuffer stats. Exported as `imgui_bridge_set_dims` so embedders
+/// have a uniform escape hatch.
 var override_w: i32 = 0;
 var override_h: i32 = 0;
 
 /// Normalized display scale the embedder last reported through the `dpi`
 /// slot of `imgui_bridge_set_dims` (1.0 == standard density; the bgfx backend
-/// feeds `window.displayScale()` every frame — labelle-bgfx#93). Unlike the
-/// sokol bridge this is NOT applied to ImGui's own metrics: `DisplaySize`
+/// feeds `window.displayScale()` every frame — labelle-bgfx#93). This is NOT
+/// applied to ImGui's own metrics: `DisplaySize`
 /// stays the physical framebuffer with a 1:1 `DisplayFramebufferScale`, and
 /// game UI reads the factor via the adapter's `displayScale()` to size itself.
 var display_scale: f32 = 1.0;
@@ -388,10 +387,10 @@ export fn imgui_bridge_display_scale() f32 {
 // Dear ImGui's input queue. The bgfx backend (labelle-assembler) drives
 // these from its single per-frame input pump (`backends/bgfx/src/input.zig`
 // `newFrame`): GLFW cursor/buttons/scroll on desktop, the NDK touch pointer
-// mapped onto mouse-button-0 on Android. The names + signatures match the
-// sokol bridge's `imgui_bridge_mouse_pos` / `imgui_bridge_mouse_button`
-// exactly so the assembler's codegen can emit one extern set for both
-// backends (and so the headless-preview input feed keeps working).
+// mapped onto mouse-button-0 on Android. The names + signatures
+// (`imgui_bridge_mouse_pos` / `imgui_bridge_mouse_button`) are the shared
+// bridge contract, so the assembler's codegen emits one extern set (and the
+// headless-preview input feed keeps working).
 //
 // Coordinates are in the SAME physical-framebuffer pixel space the bridge
 // renders in (`imgui_bridge_begin` sets `DisplaySize` to the framebuffer
@@ -438,8 +437,7 @@ export fn imgui_bridge_mouse_wheel(wheel_x: f32, wheel_y: f32) void {
 // e.g. the flying-platform save-name field ignored every key on bgfx. The
 // host (bgfx backend `input.zig`) feeds these from the GLFW char + key
 // callbacks. Keys arrive as raw GLFW keycodes and are translated to
-// `ImGuiKey` here (the bridge owns cimgui), mirroring how the sokol bridge
-// maps `sapp.Keycode` inline.
+// `ImGuiKey` here (the bridge owns cimgui).
 
 /// A typed character (Unicode codepoint) from the GLFW char callback.
 /// Control chars are dropped (they belong to key events, not text).
@@ -575,8 +573,7 @@ export fn imgui_bridge_begin() void {
         h = @intCast(stats.*.height);
     }
     // ImGui asserts DisplaySize > 0; fall back to a sane canvas so a frame
-    // before bgfx reports a size doesn't trip the assert (matches the sokol
-    // bridge's defensive defaults).
+    // before bgfx reports a size doesn't trip the assert.
     if (w <= 0) w = 800;
     if (h <= 0) h = 600;
 

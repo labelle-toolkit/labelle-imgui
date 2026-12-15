@@ -1,6 +1,6 @@
 name: CI
 
-# labelle-imgui had no CI at all: a P1 (the sokol double-apply) reached a
+# labelle-imgui had no CI at all: a P1 (a double-applied DPI scale) reached a
 # release candidate, and the bgfx bridge's API 161 port was only ever built
 # locally. Runs on every push (a workflow added in a PR only gates via `push`
 # until it lands on main) and on PRs targeting main.
@@ -30,15 +30,15 @@ jobs:
       - name: Build + test (+ adapter compile check)
         run: zig build test --summary all
 
-  # Each bridge is its own package; build all three so an upstream API change
-  # (e.g. a bgfx API bump) fails here, not in a game. The bgfx and sokol
-  # bridges also have unit tests.
+  # Each bridge is its own package; build both so an upstream API change
+  # (e.g. a bgfx API bump) fails here, not in a game. The bgfx bridge also
+  # has unit tests.
   bridges:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        bridge: [bgfx, raylib, sokol]
+        bridge: [bgfx, raylib]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -46,7 +46,7 @@ jobs:
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
           version: '0.17.1'
-      - name: Install native deps (raylib/sokol/bgfx)
+      - name: Install native deps (raylib/bgfx)
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -61,10 +61,9 @@ jobs:
         working-directory: bridges/${{ matrix.bridge }}
         run: zig build test --summary all
 
-  # The bgfx and sokol bridges on wasm honour a valid EMSDK and never
-  # activate an emsdk Zig package (bgfx: labelle-imgui#37, same as
-  # labelle-bgfx#159; sokol: #39, which also drops sokol-zig's own
-  # install/activate steps from sokol_clib). labelle-web 0.3's provider
+  # The bgfx bridge on wasm honours a valid EMSDK and never activates an
+  # emsdk Zig package (labelle-imgui#37, same as labelle-bgfx#159).
+  # labelle-web 0.3's provider
   # installs its own emsdk and exports EMSDK, EM_CONFIG and PATH; before
   # these fixes the build still ran `emsdk install/activate latest` on a
   # package copy, a second ~1.5 GB download per cold runner. Asserts the
@@ -82,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bridge: [bgfx, sokol]
+        bridge: [bgfx]
     env:
       EXT_EMSDK_VERSION: 4.0.9
     defaults:
@@ -163,11 +162,9 @@ jobs:
             exit 1
           fi
           fail=0
-          seen=0
           shopt -s nullglob
           for dir in zig-pkg/*/; do
             [ -f "$dir/emsdk.py" ] || continue
-            seen=$((seen + 1))
             echo "emsdk package present (fetched, not necessarily used): $dir"
             for marker in upstream .emscripten; do
               if [ -e "$dir$marker" ]; then
@@ -176,16 +173,10 @@ jobs:
               fi
             done
           done
-          # sokol-zig's emsdk dependency is not lazy, so it is always fetched:
-          # the check above must have looked at it, or it proved nothing.
-          if [ "${{ matrix.bridge }}" = sokol ] && [ "$seen" -eq 0 ]; then
-            echo "FAIL: sokol-zig's emsdk package was not found under zig-pkg/"
-            fail=1
-          fi
           exit $fail
 
   # Pins that must agree across packages/repos (every shared dependency:
-  # cimgui, sokol, emsdk, ...), or a game links two copies of a
+  # cimgui, emsdk, ...), or a game links two copies of a
   # dependency (see tools/check_pins.py). Each package builds fine on its own
   # when these drift, so only this check catches it.
   pins:
@@ -198,7 +189,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/check_pins.py
-      # The bgfx and sokol bridges each carry a copy of the emsdk selection
-      # helper (#37, #39); a fix to one must reach the other.
-      - name: emsdk_source.zig copies are identical
-        run: cmp bridges/bgfx/emsdk_source.zig bridges/sokol/emsdk_source.zig

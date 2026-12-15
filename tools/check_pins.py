@@ -2,7 +2,7 @@
 """Pins that must agree, or a game ends up with two copies of a dependency.
 
 1. Every dependency declared by more than one package in this repo (cimgui,
-   sokol, emsdk, ...) uses the same hash. Zig keys packages by hash, so a
+   emsdk, ...) uses the same hash. Zig keys packages by hash, so a
    mismatch compiles two copies into one game binary, and each package still
    builds fine on its own.
 2. The bgfx bridge's `.zbgfx` pin equals the one in labelle-bgfx's latest

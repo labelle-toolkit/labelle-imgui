@@ -42,14 +42,10 @@ pub fn end() void {
 ///     `DisplayFramebufferScale`, so the density is NOT yet applied and this
 ///     returns it (desktop content scale, Android density/160, browser
 ///     devicePixelRatio). Callers multiply.
-///   * sokol — sokol_imgui converts the framebuffer to LOGICAL units via
-///     `newFrame(.dpi_scale)`, so metrics arrive already normalised and this
-///     returns 1.0. Multiplying again made controls DPI times too large
-///     (Codex P1 on #32).
 ///   * raylib — rlImGui exposes no DPI here, so this returns 1.0 and UI
 ///     renders 1:1, exactly as before the factor existed.
 ///
-/// A caller writes the same code on all three and gets the right physical
+/// A caller writes the same code on both and gets the right physical
 /// size; only the number differs.
 pub fn displayScale() f32 {
     const s = imgui_bridge_display_scale();
@@ -140,8 +136,8 @@ pub fn tableNextColumn() bool {
 // own pixel buffers — which leaves `AddImage` unusable for a sprite atlas
 // the renderer loaded.
 //
-// Support is per-bridge: bgfx implements it, raylib and sokol return 0
-// (see each bridge's stub for why). Always check for 0 before drawing.
+// Support is per-bridge: bgfx implements it, raylib returns 0
+// (see its stub for why). Always check for 0 before drawing.
 //
 // ## Lifetime contract — lends do NOT survive device loss
 //

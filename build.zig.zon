@@ -8,14 +8,13 @@
             .url = "git+https://github.com/floooh/dcimgui.git#4557d7526fdd977f46ca10c2bbdd63532254f8d6",
             .hash = "cimgui-0.1.0-44ClkXnYlwBKnil7TfCWL9z1Zo_2YJCJREzrpdFiGvA1",
         },
-        // No `.sokol` entry. Nothing in this package's build.zig uses
-        // sokol; `bridges/sokol` declares its own pin. A lazy entry is not
-        // harmless on Zig 0.17: once the tarball is in the machine's global
-        // package cache, the lazy package is unpacked into `zig-pkg/` and its
-        // build.zig is compiled into this package's build runner. The old
-        // sokol-zig pin's build.zig did not compile on 0.17
-        // (`LazyPath.getPath`), so a bgfx or raylib game failed to configure
-        // on any machine that had ever built a sokol project.
+        // Bridge-only dependencies (zbgfx, raylib, emsdk) belong in the
+        // bridge's own build.zig.zon, not here, not even as lazy entries.
+        // A lazy entry is not harmless on Zig 0.17: once the tarball is in
+        // the machine's global package cache, the lazy package is unpacked
+        // into `zig-pkg/` and its build.zig is compiled into this package's
+        // build runner, so a dependency whose build.zig does not compile
+        // breaks every game that uses labelle-imgui.
     },
     .paths = .{
         "build.zig",
