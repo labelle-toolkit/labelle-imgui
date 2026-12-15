@@ -5,12 +5,12 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .sokol = .{
-            // MUST match the labelle-assembler `backends/sokol` pin exactly —
-            // mismatched commits trigger duplicate-module errors at build
-            // time. (The repo root no longer declares sokol; this is the only
-            // sokol pin in labelle-imgui.)
-            // Pinned to the labelle-toolkit fork of sokol-zig, branch
-            // `feat/with-sokol-imgui-no-app`, which adds the
+            // LOCKSTEP: MUST match labelle-sokol's `.sokol` pin (and the
+            // labelle-assembler `backends/sokol` pin) exactly — mismatched
+            // commits trigger duplicate-module errors at build time. (The
+            // repo root no longer declares sokol; this is the only sokol pin
+            // in labelle-imgui.)
+            // Pinned to the labelle-toolkit fork of sokol-zig, which adds the
             // `with_sokol_imgui_no_app` build option on top of upstream
             // floooh/sokol-zig @ 8b1a651 (see
             // `patches/sokol-zig-no-sokol-app.diff` for the diff).
@@ -19,13 +19,13 @@
             // sokol_app, no NSWindow) can drive simgui via
             // simgui_new_frame(width/height/dpi_scale/...). Default is
             // false — fully backward compatible with upstream.
-            // ZIG 0.17: this commit's build.zig does NOT compile on Zig 0.17
-            // (`LazyPath.getPath`), and this bridge's build.zig already calls
-            // `sokol.emSdkInstallStep`, which exists only on the fork's
-            // unmerged 0.17 branch (labelle-toolkit/sokol-zig#4). Until that
-            // lands and this pin moves to it, the sokol bridge does not build.
-            .url = "https://github.com/labelle-toolkit/sokol-zig/archive/2114f00976bf0b00bc1e1ced7a6d01d59f679e8c.tar.gz",
-            .hash = "sokol-0.1.0-pb1HKx2mNwBtmW1xhHMfc0uxkmcvjrVG_IUmSqTrwjjn",
+            // Zig 0.17.1: this is the merge commit of
+            // labelle-toolkit/sokol-zig#4, which ports the fork's build.zig to
+            // Zig 0.17.1 and adds `sokol.emSdkInstallStep` (used by this
+            // bridge's build.zig). Moves in lockstep with labelle-sokol's pin
+            // (labelle-toolkit/labelle-sokol#43).
+            .url = "https://github.com/labelle-toolkit/sokol-zig/archive/ae964ee8fcfde4443a16d6d6418ff39dc941f575.tar.gz",
+            .hash = "sokol-0.1.0-pb1HK-elNwBWxT6QtOnAs3r3brEdrmDcuHcLw9X8s4PW",
         },
         .cimgui = .{
             .url = "git+https://github.com/floooh/dcimgui.git#4557d7526fdd977f46ca10c2bbdd63532254f8d6",
