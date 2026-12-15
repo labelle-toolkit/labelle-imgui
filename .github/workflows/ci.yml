@@ -162,11 +162,9 @@ jobs:
             exit 1
           fi
           fail=0
-          seen=0
           shopt -s nullglob
           for dir in zig-pkg/*/; do
             [ -f "$dir/emsdk.py" ] || continue
-            seen=$((seen + 1))
             echo "emsdk package present (fetched, not necessarily used): $dir"
             for marker in upstream .emscripten; do
               if [ -e "$dir$marker" ]; then
