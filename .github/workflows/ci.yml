@@ -30,7 +30,7 @@ jobs:
       - name: Build + test (+ adapter compile check)
         run: zig build test --summary all
 
-  # Each bridge is its own package; build both so an upstream API change
+  # Each bridge is its own package; build it so an upstream API change
   # (e.g. a bgfx API bump) fails here, not in a game. The bgfx bridge also
   # has unit tests.
   bridges:
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bridge: [bgfx, raylib]
+        bridge: [bgfx]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -46,7 +46,7 @@ jobs:
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
           version: '0.17.1'
-      - name: Install native deps (raylib/bgfx)
+      - name: Install native deps (bgfx)
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -57,7 +57,6 @@ jobs:
         working-directory: bridges/${{ matrix.bridge }}
         run: zig build --summary all
       - name: Test bridges/${{ matrix.bridge }}
-        if: matrix.bridge != 'raylib'
         working-directory: bridges/${{ matrix.bridge }}
         run: zig build test --summary all
 

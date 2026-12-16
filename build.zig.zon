@@ -8,7 +8,7 @@
             .url = "git+https://github.com/floooh/dcimgui.git#4557d7526fdd977f46ca10c2bbdd63532254f8d6",
             .hash = "cimgui-0.1.0-44ClkXnYlwBKnil7TfCWL9z1Zo_2YJCJREzrpdFiGvA1",
         },
-        // Bridge-only dependencies (zbgfx, raylib, emsdk) belong in the
+        // Bridge-only dependencies (zbgfx, emsdk) belong in the
         // bridge's own build.zig.zon, not here, not even as lazy entries.
         // A lazy entry is not harmless on Zig 0.17: once the tarball is in
         // the machine's global package cache, the lazy package is unpacked
