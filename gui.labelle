@@ -4,8 +4,6 @@
     .rendering = .raw_backend,
     .lifecycle = .{ .init = true, .shutdown = true },
     .bridges = .{
-        .raylib = .{ .adapter = "rlimgui_bridge", .path = "./bridges/raylib" },
-        .sokol = .{ .adapter = "sokol_imgui_bridge", .path = "./bridges/sokol" },
         .bgfx = .{ .adapter = "bgfx_imgui_bridge", .path = "./bridges/bgfx" },
     },
 }

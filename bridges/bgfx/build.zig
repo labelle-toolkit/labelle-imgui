@@ -7,8 +7,7 @@ const emsdk_source = @import("emsdk_source.zig");
 /// Compiles `src/bridge.zig` as a static library that exports the
 /// `imgui_bridge_*` functions the generic adapter (`src/adapter.zig`)
 /// calls, backed by a hand-rolled imgui render backend on top of bgfx
-/// (the standard `imgui_impl_bgfx` pattern). Unlike the sokol bridge —
-/// which wraps sokol's ready-made `simgui` — bgfx ships no packaged imgui
+/// (the standard `imgui_impl_bgfx` pattern). bgfx ships no packaged imgui
 /// renderer, so `bridge.zig` implements the render path itself (own
 /// shader program, vertex layout, sampler uniform, transient buffers).
 ///
@@ -26,12 +25,11 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    // Android cross-compilation: mirror the sokol bridge — suppress system
-    // library linking (the game .so owns those links) and force PIC end to
-    // end (libgame.so absorbs this archive; ld.lld rejects non-PIC objects
-    // inside a shared object). bgfx's own C libs are linked by the backend,
-    // not here, so we don't need the NDK sysroot wiring the sokol bridge
-    // does for sokol_clib — only cimgui's C++ compile needs it (below).
+    // Android cross-compilation: suppress system library linking (the game
+    // .so owns those links) and force PIC end to end (libgame.so absorbs
+    // this archive; ld.lld rejects non-PIC objects inside a shared object).
+    // bgfx's own C libs are linked by the backend, not here, so only
+    // cimgui's C++ compile needs the NDK sysroot wiring (below).
     const is_android = target.result.os.tag == .linux and
         (target.result.abi == .android or target.result.abi == .androideabi);
 
@@ -50,7 +48,6 @@ pub fn build(b: *std.Build) void {
 
     // On Android, cimgui compiles C++ (imgui.h pulls in <assert.h> etc.)
     // which needs the NDK sysroot include paths Zig doesn't fully ship.
-    // Mirror the sokol bridge's injection.
     if (is_android) {
         // ANDROID_NDK_HOME / ANDROID_HOME and the NDK directory scan are read
         // at configure time. Zig 0.17 caches the configuration without looking
@@ -74,22 +71,17 @@ pub fn build(b: *std.Build) void {
     // On Emscripten, the cimgui C++ compile (imgui.h pulls in <assert.h>,
     // <string.h>, <math.h>, etc.) cannot find libc headers because Zig does
     // not ship libc headers for `wasm32-emscripten` — they live in emsdk's
-    // sysroot. Mirror the sokol bridge (`bridges/sokol/build.zig`) and
-    // `labelle-assembler/backends/sokol/build.zig` (labelle-cli#197): plumb
-    // the emsdk sysroot include path into the cimgui C compile artifact.
-    // Gated on `.emscripten` so desktop / mobile builds remain untouched.
-    // Unlike the sokol bridge, we link no bgfx C library here (the backend
-    // owns that), so only cimgui_clib needs the include.
+    // sysroot (labelle-cli#197): plumb the emsdk sysroot include path into
+    // the cimgui C compile artifact. Gated on `.emscripten` so desktop /
+    // mobile builds remain untouched. We link no bgfx C library here (the
+    // backend owns that), so only cimgui_clib needs the include.
     //
-    // The sokol bridge borrows sokol-zig's private `emSdkSetupStep` (chained
-    // onto `sokol_clib`) to actually populate/activate the sysroot before the
-    // C++ compile runs. This bridge has no sokol dependency, so we replicate
-    // that one-time setup ourselves (`emSdkSetupStep` below runs `emsdk
-    // install latest` + `emsdk activate latest`) and chain cimgui_clib onto
-    // it, so `-isystem ...sysroot/include` points at a populated path by the
+    // The one-time emsdk setup (`emSdkSetupStep` below runs `emsdk install
+    // latest` + `emsdk activate latest`) is chained in front of cimgui_clib,
+    // so `-isystem ...sysroot/include` points at a populated path by the
     // time `<assert.h>` is resolved. The setup is gated on the `.emscripten`
     // marker file, so when the emsdk cache is already activated (e.g. a prior
-    // sokol-backend build in the same shared package cache) it's a no-op.
+    // build in the same shared package cache) it's a no-op.
     //
     // A valid `EMSDK` wins (labelle-imgui#37, see emsdk_source.zig): when it
     // has `upstream/emscripten/emcc` + `.emscripten` (labelle-web 0.3's provider
@@ -237,8 +229,8 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(emsdk_source_tests).step);
 }
 
-/// Locate the Android NDK sysroot — ported verbatim from the sokol bridge
-/// (kept in sync so the Android path behaves identically across bridges).
+/// Locate the Android NDK sysroot (ANDROID_NDK_HOME, else the newest NDK
+/// under ANDROID_HOME).
 fn findAndroidNdkSysroot(b: *std.Build) ?[]const u8 {
     const host_tag: []const u8 = switch (@import("builtin").target.os.tag) {
         .macos => "darwin-x86_64",
@@ -277,7 +269,7 @@ fn findAndroidNdkSysroot(b: *std.Build) ?[]const u8 {
 //
 // Ported from sokol-zig's (Zig 0.16) `emSdkSetupStep` / `createEmsdkStep`
 // helpers so the bgfx bridge can populate + activate the emsdk sysroot
-// without a sokol dependency. Same `.emscripten` marker-file gate, so a
+// on its own. Same `.emscripten` marker-file gate, so a
 // package that is already activated is left alone.
 
 /// `emsdk <args>` on the emsdk package. The script is passed as a `LazyPath`:
