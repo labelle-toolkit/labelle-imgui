@@ -28,11 +28,11 @@
             // (same bgfx API 161 as v0.12.3).
             // Upstream sync (labelle-bgfx#124, epic labelle-bgfx#243): bgfx
             // API 175, shader container v14 (`src/shaders.zig` regenerated to
-            // match). Now commit 99020e4 on fork main (labelle-bgfx#274),
-            // the SAME pin as labelle-bgfx v0.51.0 (tools/check_pins.py
-            // enforces it).
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/99020e4ff45fec4465e4349103b47a17dec9b1a7.tar.gz",
-            .hash = "zbgfx-0.31.0-Sm4IxMkoNQdS5N9rh_T_pm7i3JBGF4NOqjnchhl9IJDX",
+            // match). Now commit 02ce967 on fork main (zbgfx#14: NAN on the
+            // macOS 27.2 SDK, labelle-assembler#833; same bgfx API 175), the
+            // SAME pin as labelle-bgfx#319 (tools/check_pins.py enforces it).
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/02ce96736430b6a21b5d654b224e4cc9367b0124.tar.gz",
+            .hash = "zbgfx-0.31.0-Sm4IxLwqNQcBibsFYl6XPIV0_IwF-juu_Ym69pgeROeU",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
