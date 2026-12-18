@@ -6,7 +6,7 @@
 //! Vertex shader: transforms position by viewProj, passes through texcoord and color
 //! Fragment shader: samples texture and multiplies by vertex color
 //!
-//! bgfx API 175, shader container v14. These are byte-for-byte the
+//! bgfx API 178 (labelle-bgfx v0.60.0), shader container v14. These are byte-for-byte the
 //! `vs_sprite_*` / `fs_sprite_*` blobs from labelle-bgfx `src/shaders.zig`
 //! (labelle-bgfx#124 / #246; recipe there: glsl `linux/330`, essl `android/300_es`, mtl
 //! `osx/metal`, spv `linux/spirv`). They MUST match the bgfx the game links:
