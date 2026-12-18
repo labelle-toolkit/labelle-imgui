@@ -31,8 +31,10 @@
             // match). Now commit 02ce967 on fork main (zbgfx#14: NAN on the
             // macOS 27.2 SDK, labelle-assembler#833; same bgfx API 175), the
             // SAME pin as labelle-bgfx#319 (tools/check_pins.py enforces it).
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/02ce96736430b6a21b5d654b224e4cc9367b0124.tar.gz",
-            .hash = "zbgfx-0.31.0-Sm4IxLwqNQcBibsFYl6XPIV0_IwF-juu_Ym69pgeROeU",
+            // labelle-bgfx#323: commit 271d5ba on fork main (zbgfx#19: Vulkan
+            // properties chain fix for the Android emulator; same bgfx API 175).
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/271d5ba3d0cccccad32dd84518ec767ff2c2d597.tar.gz",
+            .hash = "zbgfx-0.31.0-Sm4IxBo-NQcjh_viz-c5Nd3g_g3wWLL_w-C7VCBMnq6I",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
