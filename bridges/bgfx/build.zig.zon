@@ -33,8 +33,10 @@
             // SAME pin as labelle-bgfx#319 (tools/check_pins.py enforces it).
             // labelle-bgfx#323: commit 271d5ba on fork main (zbgfx#19: Vulkan
             // properties chain fix for the Android emulator; same bgfx API 175).
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/271d5ba3d0cccccad32dd84518ec767ff2c2d597.tar.gz",
-            .hash = "zbgfx-0.31.0-Sm4IxBo-NQcjh_viz-c5Nd3g_g3wWLL_w-C7VCBMnq6I",
+            // labelle-bgfx#324: commit 96a482b on fork main (zbgfx#21: upstream
+            // 313908b sync, bgfx API 178, zbgfx 0.32.0), as in labelle-bgfx 0.60.0.
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/96a482bc988f5b34bf5edda49a5c69ee0d292174.tar.gz",
+            .hash = "zbgfx-0.32.0-Sm4IxE4uPwf5wRBOk_T3bFDWx6OSaZcpkwj-7wfniZ_R",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
