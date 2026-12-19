@@ -35,8 +35,11 @@
             // properties chain fix for the Android emulator; same bgfx API 175).
             // labelle-bgfx#324: commit 96a482b on fork main (zbgfx#21: upstream
             // 313908b sync, bgfx API 178, zbgfx 0.32.0), as in labelle-bgfx 0.60.0.
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/96a482bc988f5b34bf5edda49a5c69ee0d292174.tar.gz",
-            .hash = "zbgfx-0.32.0-Sm4IxE4uPwf5wRBOk_T3bFDWx6OSaZcpkwj-7wfniZ_R",
+            // labelle-bgfx#300: commit 42458e1 on fork main (zbgfx#22: asynchronous
+            // screenshot readback on Metal, Vulkan and GL; same bgfx API 178), as in
+            // labelle-bgfx 0.61.0.
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/42458e11f14a0a917668e73f218da7a6c1ed3306.tar.gz",
+            .hash = "zbgfx-0.32.0-Sm4IxFHOPweZ3yczfT1PYy6a3QtCYbB3fo4vObLgmRoQ",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in
