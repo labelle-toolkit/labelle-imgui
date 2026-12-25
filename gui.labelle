@@ -3,7 +3,10 @@
     .library = .{ .package = "cimgui" },
     .rendering = .raw_backend,
     .lifecycle = .{ .init = true, .shutdown = true },
-    .bridges = .{
-        .bgfx = .{ .adapter = "bgfx_imgui_bridge", .path = "./bridges/bgfx" },
+    // By the backend's provider ID (the `.id` in its manifest), so any backend
+    // can have a bridge. Needs labelle-assembler >= 0.154.0: this file is parsed
+    // strictly, and an older one rejects the field (labelle-assembler#1050).
+    .backend_bridges = .{
+        .{ .backend = "labelle.bgfx", .adapter = "bgfx_imgui_bridge", .path = "./bridges/bgfx" },
     },
 }
