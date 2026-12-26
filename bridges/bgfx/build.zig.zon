@@ -40,8 +40,10 @@
             // labelle-bgfx 0.61.0.
             // labelle-bgfx#268: commit ed5abe6 on fork main (zbgfx#23: Vulkan swap-chain
             // MSAA checked against the surface format), as in labelle-bgfx 0.62.0.
-            .url = "https://github.com/labelle-toolkit/zbgfx/archive/ed5abe68b8ce95db52641cf2fd4f0da425ea31b4.tar.gz",
-            .hash = "zbgfx-0.32.0-Sm4IxJXwPweNkEkt8nQbZRKdEO-CiA7Gyy_3ReU_Pf59",
+            // labelle-bgfx#343: commit 88bbca5 on fork main (zbgfx#24: GL uniform cache
+            // alignment, Debug web builds), as in labelle-bgfx 0.62.2.
+            .url = "https://github.com/labelle-toolkit/zbgfx/archive/88bbca5e76cea4345e5edd1c86ff7a503ca09e1f.tar.gz",
+            .hash = "zbgfx-0.32.0-Sm4IxO7vPwcBJlFnOJkaL5JeO8Wrt-BJ8Zh7AFhoWxu-",
         },
         // emsdk is needed at WASM build time so we can plumb the sysroot
         // include path through to the cimgui C++ compile (imgui.h pulls in

@@ -11,11 +11,11 @@ In `project.labelle`:
 .backend_package = .{
     .name = "bgfx",
     .repo = "github.com/labelle-toolkit/labelle-bgfx",
-    .version = "0.62.0",
+    .version = "0.62.2",
 },
 .gui = .{
     .package = "github.com/labelle-toolkit/labelle-imgui",
-    .version = "0.24.0",
+    .version = "0.24.1",
 },
 ```
 
@@ -23,7 +23,8 @@ In `project.labelle`:
 
 | labelle-imgui | labelle-bgfx | labelle-assembler |
 |---|---|---|
-| 0.24.0 | 0.62.0 | 0.154.0 or newer |
+| 0.24.1 | 0.62.2 | 0.154.0 or newer |
+| 0.24.0 | 0.62.0, 0.62.1 | 0.154.0 or newer |
 | 0.23.1 | 0.61.0, 0.61.1 | any that supports the backend |
 
 - **labelle-bgfx:** the plugin and the backend compile against the same zbgfx,
